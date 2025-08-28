@@ -93,29 +93,23 @@
                 <div class="col-lg-6 animate-on-scroll">
                     <div class="contact-form">
                         <h4 class="mb-4">Send us a Message</h4>
-                        <form id="contactForm">
+                        <form id="contactForm" method="POST" aria-labelledby="form-title" >
+                         <input type="hidden" name="access_key" value="3ee62b59-fa3e-4aa3-b65a-91b1b946c524">
                             <div class="mb-3">
-                                <input type="text" class="form-control" placeholder="Full Name" required>
+                                <input type="text" class="form-control" placeholder="Full Name" name="name" required>
                             </div>
                             <div class="mb-3">
-                                <input type="email" class="form-control" placeholder="Email Address" required>
+                                <input type="email" class="form-control" placeholder="Email Address" name="email" required>
                             </div>
                             <div class="mb-3">
-                                <input type="tel" class="form-control" placeholder="Phone Number">
+                                <input type="tel" class="form-control" placeholder="Phone Number" name="phone">
                             </div>
+                            
                             <div class="mb-3">
-                                <select class="form-control" required>
-                                    <option value="">Select Inquiry Type</option>
-                                    <option value="investment">Investment Opportunities</option>
-                                    <option value="purchase">Gold Purchase</option>
-                                    <option value="partnership">Business Partnership</option>
-                                    <option value="general">General Inquiry</option>
-                                </select>
+                                <textarea class="form-control" rows="5" placeholder="Message" required name="message"></textarea>
                             </div>
-                            <div class="mb-3">
-                                <textarea class="form-control" rows="5" placeholder="Message" required></textarea>
-                            </div>
-                            <button type="submit" class="btn btn-gold w-100">Send Message</button>
+                            <button type="submit" class="btn btn-gold w-100 submit-button">Send Message</button>
+                              <div id="result"></div>
                         </form>
                     </div>
                 </div>

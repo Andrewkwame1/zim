@@ -159,72 +159,284 @@ if (isMobile || isTouchDevice) {
     });
 }
 
-// Contact form submission with mobile optimization
-document.addEventListener('DOMContentLoaded', function () {
-    const contactForm = document.getElementById('contactForm');
-    if (contactForm) {
-        contactForm.addEventListener('submit', function (e) {
+/**
+ * Enhanced Contact Form Handler
+ * @author: JavaScript Expert
+ * @version: 2.0
+ */
+
+class ContactFormManager {
+    constructor(options = {}) {
+        this.options = {
+            formId: 'contactForm',
+            submitButtonClass: 'submit-button',
+            resultId: 'result',
+            apiEndpoint: 'https://api.web3forms.com/submit',
+            successDuration: 5000,
+            ...options
+        };
+
+        this.form = null;
+        this.submitButton = null;
+        this.resultElement = null;
+        this.isSubmitting = false;
+
+        this.init();
+    }
+
+    init() {
+        // Initialize form elements
+        this.form = document.getElementById(this.options.formId);
+        this.submitButton = this.form?.querySelector(`.${this.options.submitButtonClass}`);
+        this.resultElement = document.getElementById(this.options.resultId);
+
+        if (!this.validateSetup()) return;
+
+        this.setupEventListeners();
+        this.setupImageOptimization();
+    }
+
+    validateSetup() {
+        if (!this.form) {
+            console.error('Contact form not found');
+            return false;
+        }
+
+        if (!this.submitButton) {
+            console.warn('Submit button not found, creating default button');
+            this.createSubmitButton();
+        }
+
+        if (!this.resultElement) {
+            console.warn('Result element not found, creating default element');
+            this.createResultElement();
+        }
+
+        return true;
+    }
+
+    createSubmitButton() {
+        this.submitButton = document.createElement('button');
+        this.submitButton.type = 'submit';
+        this.submitButton.className = this.options.submitButtonClass;
+        this.submitButton.textContent = 'Submit';
+        this.form.appendChild(this.submitButton);
+    }
+
+    createResultElement() {
+        this.resultElement = document.createElement('div');
+        this.resultElement.id = this.options.resultId;
+        this.resultElement.className = 'form-result';
+        this.form.appendChild(this.resultElement);
+    }
+
+    setupEventListeners() {
+        // Form submission handler
+        this.form.addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (this.isSubmitting) return;
 
-            // Mobile-friendly form validation
-            const formData = new FormData(this);
-            let isValid = true;
-            let firstInvalidField = null;
-
-            // Check required fields
-            this.querySelectorAll('[required]').forEach(field => {
-                if (!field.value.trim()) {
-                    isValid = false;
-                    field.classList.add('is-invalid');
-                    if (!firstInvalidField) firstInvalidField = field;
-                } else {
-                    field.classList.remove('is-invalid');
-                }
-            });
-
-            if (!isValid) {
-                // Focus first invalid field and scroll to it on mobile
-                if (firstInvalidField && isMobile) {
-                    firstInvalidField.focus();
-                    firstInvalidField.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }
-                return;
+            try {
+                await this.handleSubmit(e);
+            } catch (error) {
+                console.error('Form submission error:', error);
+                this.showError('An unexpected error occurred. Please try again.');
             }
+        });
 
-            // Show success message
-            const successMessage = document.createElement('div');
-            successMessage.className = 'alert alert-success mt-3';
-            successMessage.textContent = 'Thank you for your message! We will get back to you soon.';
-            this.appendChild(successMessage);
-
-            // Reset form
-            this.reset();
-
-            // Remove success message after 5 seconds
-            setTimeout(() => {
-                successMessage.remove();
-            }, 5000);
+        // Real-time validation
+        this.form.querySelectorAll('input, textarea').forEach(field => {
+            field.addEventListener('input', () => this.validateField(field));
+            field.addEventListener('blur', () => this.validateField(field));
         });
     }
-});
 
-// Mobile-specific image loading optimization
-if (isMobile) {
-    // Lazy load images for better mobile performance
-    const images = document.querySelectorAll('img[data-src]');
-    const imageObserver = new IntersectionObserver((entries, observer) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                const img = entry.target;
-                img.src = img.dataset.src;
-                img.classList.remove('lazy');
-                imageObserver.unobserve(img);
+    async handleSubmit(e) {
+        if (!this.validateForm()) return;
+
+        this.isSubmitting = true;
+        this.updateSubmitButtonState(true);
+        this.showMessage('Submitting...');
+
+        try {
+            const formData = new FormData(this.form);
+            const response = await this.submitForm(formData);
+            await this.handleResponse(response);
+        } catch (error) {
+            throw error;
+        } finally {
+            this.isSubmitting = false;
+            this.updateSubmitButtonState(false);
+        }
+    }
+
+    validateForm() {
+        let isValid = true;
+        let firstInvalidField = null;
+
+        this.form.querySelectorAll('[required]').forEach(field => {
+            if (!this.validateField(field) && !firstInvalidField) {
+                firstInvalidField = field;
+                isValid = false;
             }
         });
-    });
 
-    images.forEach(img => imageObserver.observe(img));
+        if (!isValid && firstInvalidField) {
+            this.focusField(firstInvalidField);
+        }
+
+        return isValid;
+    }
+
+    validateField(field) {
+        const value = field.value.trim();
+        let isValid = true;
+
+        // Basic validation
+        if (field.required && !value) {
+            isValid = false;
+        }
+
+        // Email validation
+        if (field.type === 'email' && value) {
+            isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+        }
+
+        // Phone validation
+        if (field.type === 'tel' && value) {
+            isValid = /^[\d\s-+()]{10,}$/.test(value);
+        }
+
+        this.updateFieldValidationState(field, isValid);
+        return isValid;
+    }
+
+    updateFieldValidationState(field, isValid) {
+        field.classList.toggle('is-invalid', !isValid);
+        field.classList.toggle('is-valid', isValid);
+
+        // Update validation message
+        const messageElement = field.nextElementSibling?.classList.contains('validation-message') 
+            ? field.nextElementSibling 
+            : this.createValidationMessage(field);
+
+        messageElement.textContent = isValid ? '' : this.getValidationMessage(field);
+    }
+
+    createValidationMessage(field) {
+        const message = document.createElement('div');
+        message.className = 'validation-message';
+        field.parentNode.insertBefore(message, field.nextSibling);
+        return message;
+    }
+
+    getValidationMessage(field) {
+        if (!field.value.trim()) return 'This field is required';
+        if (field.type === 'email') return 'Please enter a valid email address';
+        if (field.type === 'tel') return 'Please enter a valid phone number';
+        return 'Please check this field';
+    }
+
+    focusField(field) {
+        field.focus();
+        if (this.isMobile()) {
+            field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }
+
+    async submitForm(formData) {
+        const response = await fetch(this.options.apiEndpoint, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify(Object.fromEntries(formData))
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response;
+    }
+
+    async handleResponse(response) {
+        const data = await response.json();
+
+        if (response.status === 200) {
+            this.showSuccess('Form submitted successfully');
+            this.form.reset();
+        } else {
+            this.showError(data.message || 'Submission failed. Please try again.');
+        }
+    }
+
+    showMessage(message, type = 'info') {
+        if (!this.resultElement) return;
+
+        this.resultElement.className = `form-result ${type}`;
+        this.resultElement.textContent = message;
+        this.resultElement.style.display = 'block';
+
+        if (type === 'success') {
+            setTimeout(() => {
+                this.resultElement.style.display = 'none';
+            }, this.options.successDuration);
+        }
+    }
+
+    showSuccess(message) {
+        this.showMessage(message, 'success');
+    }
+
+    showError(message) {
+        this.showMessage(message, 'error');
+    }
+
+    updateSubmitButtonState(isSubmitting) {
+        if (!this.submitButton) return;
+
+        this.submitButton.disabled = isSubmitting;
+        this.submitButton.textContent = isSubmitting ? 'Submitting...' : 'Submit';
+    }
+
+    isMobile() {
+        return window.innerWidth <= 768;
+    }
+
+    setupImageOptimization() {
+        if (!this.isMobile()) return;
+
+        const imageObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const img = entry.target;
+                    if (img.dataset.src) {
+                        img.src = img.dataset.src;
+                        img.removeAttribute('data-src');
+                        img.classList.remove('lazy');
+                        observer.unobserve(img);
+                    }
+                }
+            });
+        }, {
+            rootMargin: '50px'
+        });
+
+        document.querySelectorAll('img[data-src]').forEach(img => {
+            imageObserver.observe(img);
+        });
+    }
 }
+
+// Initialize the contact form manager when the DOM is ready
+document.addEventListener('DOMContentLoaded', () => {
+    const contactForm = new ContactFormManager({
+        successDuration: 5000,
+        // Add any custom options here
+    });
+});
 
 // Mobile viewport height fix for mobile browsers
 function setMobileViewportHeight() {
