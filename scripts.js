@@ -1,11 +1,11 @@
-// Loading animation
+//
 window.addEventListener('load', function () {
-    setTimeout(() => {
-        document.getElementById('loadingOverlay').style.opacity = '0';
-        setTimeout(() => {
-            document.getElementById('loadingOverlay').style.display = 'none';
-        }, 500);
-    }, 1000);
+setTimeout(() => {
+document.getElementById('loadingOverlay').style.opacity = '0';
+setTimeout(() => {
+document.getElementById('loadingOverlay').style.display = 'none';
+}, 500);
+}, 1000);
 });
 
 // Mobile detection and optimization
